@@ -52,21 +52,23 @@ jobs:
           $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
           $out = Join-Path $env:TEMP "hammeltest"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          & $exe --cli --url "https://download.samplelib.com/mp4/sample-5s.mp4" --out $out
-          $code = $LASTEXITCODE
-          Write-Host "exit=$code"
+          $p = Start-Process -FilePath $exe -ArgumentList @('--cli','--url','https://download.samplelib.com/mp4/sample-5s.mp4','--out',$out) -Wait -PassThru -NoNewWindow -RedirectStandardOutput cli.log -RedirectStandardError cli.err
+          Write-Host "exit=$($p.ExitCode)"
+          Get-Content cli.log -Tail 40 -ErrorAction SilentlyContinue
+          Get-Content cli.err -Tail 20 -ErrorAction SilentlyContinue
           $files = Get-ChildItem $out -File -ErrorAction SilentlyContinue
-          if (-not $files -or $files.Count -lt 1) { throw "لا يوجد ملف بعد التحميل" }
-          if ($files[0].Length -lt 10000) { throw "الملف صغير أوي: $($files[0].Length)" }
+          if (-not $files -or $files.Count -lt 1) { throw "no file after download (exit $($p.ExitCode))" }
+          if ($files[0].Length -lt 10000) { throw "file too small: $($files[0].Length)" }
           Write-Host "OK: $($files[0].Name) $($files[0].Length) bytes"
-          if ($code -ne 0) { throw "exit code $code" }
+          if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
 
       - name: Screenshot of the window
         shell: pwsh
         run: |
           $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
-          & $exe --screenshot desktop-shot.png
-          if (-not (Test-Path desktop-shot.png)) { throw "مفيش صورة" }
+          $p = Start-Process -FilePath $exe -ArgumentList @('--screenshot','desktop-shot.png') -Wait -PassThru -NoNewWindow
+          Write-Host "screenshot exit=$($p.ExitCode)"
+          if (-not (Test-Path desktop-shot.png)) { throw "no screenshot" }
           Get-Item desktop-shot.png | Select-Object Name, Length
 
       - name: Package
