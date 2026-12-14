@@ -88,7 +88,7 @@ class DownloadService : Service() {
         }
 
         try {
-            YoutubeDL.getInstance().execute(request, id) { progress, _ ->
+            YoutubeDL.getInstance().execute(request, id) { progress, _, _ ->
                 DownloadRepo.update(id) { it.copy(progress = progress / 100f) }
                 updateNotification(p.title, progress.toInt())
             }
