@@ -74,6 +74,7 @@ class DownloadService : Service() {
 
     private suspend fun runJob(id: String) {
         val p = params[id] ?: return
+        YtDlp.awaitEngine()
         Log.i("Hammel", "DOWNLOAD_START " + p.url)
         DownloadRepo.update(id) { it.copy(status = JobStatus.RUNNING) }
 

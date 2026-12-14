@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - api: 26
+          - api: 24
             target: default
           - api: 34
             target: google_apis

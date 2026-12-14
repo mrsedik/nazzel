@@ -1,9 +1,13 @@
 package com.mrsedik.nazzel.core
 
+import com.mrsedik.nazzel.NazzelApp
 import com.yausername.youtubedl_android.YoutubeDL
+import com.mrsedik.nazzel.NazzelApp
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.File
 
@@ -24,7 +28,16 @@ object YtDlp {
         }
     }
 
+    suspend fun awaitEngine(timeoutMs: Long = 120_000) {
+        if (NazzelApp.engineReady.value) return
+        withTimeoutOrNull(timeoutMs) { NazzelApp.engineReady.first { it } }
+        if (!NazzelApp.engineReady.value) {
+            throw IllegalStateException("المحرك لسه بيجهز، جرّب تاني بعد لحظة")
+        }
+    }
+
     suspend fun info(url: String): MediaInfo = withContext(Dispatchers.IO) {
+        awaitEngine()
         val request = YoutubeDLRequest(url)
         request.addOption("-J")
         applyCommon(request)

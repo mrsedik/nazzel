@@ -96,6 +96,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun friendly(raw: String?): String {
         val s = raw ?: return "حصل خطأ. جرّب لينك تاني."
         return when {
+            s.contains("بيجهز", true) -> "المحرك لسه بيجهز، استنى ثانية وجرّب تاني."
             s.contains("Unsupported URL", true) -> "الموقع ده مش مدعوم."
             s.contains("login", true) || s.contains("cookies", true) -> "الموقع ده بيطلب تسجيل دخول."
             s.contains("HTTP Error 404", true) -> "اللينك مش موجود."
