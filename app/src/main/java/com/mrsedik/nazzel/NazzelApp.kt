@@ -2,6 +2,7 @@ package com.mrsedik.nazzel
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import com.mrsedik.nazzel.core.Prefs
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -22,8 +23,10 @@ class NazzelApp : Application() {
                 YoutubeDL.getInstance().init(this@NazzelApp)
                 FFmpeg.getInstance().init(this@NazzelApp)
                 engineReady.value = true
+                Log.i("Hammel", "ENGINE_READY")
             } catch (e: Exception) {
                 engineError.value = e.message ?: "failed to init engine"
+                Log.e("Hammel", "ENGINE_FAIL " + (e.message ?: ""))
             }
         }
     }

@@ -9,11 +9,14 @@ adb wait-for-device
 adb install -r "$APK"
 adb shell pm list packages | grep nazzel
 
+echo "--- network check"
+adb shell ping -c 2 8.8.8.8 || true
+adb shell ping -c 2 download.samplelib.com || true
 adb logcat -c || true
 adb shell am start -n com.mrsedik.nazzel/.MainActivity --es autotest_url "https://download.samplelib.com/mp4/sample-5s.mp4"
 
 COUNT=0
-for i in $(seq 1 30); do
+for i in $(seq 1 40); do
   sleep 5
   COUNT=$(adb shell ls /sdcard/Android/data/com.mrsedik.nazzel/files/Hammel/ 2>/dev/null | wc -l || true)
   echo "check $i: files=$COUNT"

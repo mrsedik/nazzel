@@ -1,6 +1,7 @@
 package com.mrsedik.nazzel.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -63,17 +64,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun autoTest(url: String) {
+        Log.i("Hammel", "AUTOTEST_START " + url)
         link = url
         error = null
         analyzing = true
         viewModelScope.launch {
             try {
                 val result = YtDlp.info(url)
+                Log.i("Hammel", "AUTOTEST_INFO formats=" + result.formats.size + " title=" + result.title)
                 info = result
                 val format = result.formats.firstOrNull { it.kind == FormatKind.VIDEO }
                     ?: result.formats.firstOrNull()
                 if (format != null) enqueue(format) else error = "no formats found"
             } catch (e: Exception) {
+                Log.e("Hammel", "AUTOTEST_ERROR " + (e.message ?: ""))
                 error = "autotest failed: " + (e.message ?: "")
             } finally {
                 analyzing = false
