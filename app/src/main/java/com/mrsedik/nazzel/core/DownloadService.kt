@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.os.Build
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -121,6 +122,7 @@ class DownloadService : Service() {
     }
 
     private fun createChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(CHANNEL_ID, "التحميلات", NotificationManager.IMPORTANCE_LOW)
         channel.setShowBadge(false)
@@ -145,6 +147,7 @@ class DownloadService : Service() {
     }
 
     private fun updateNotification(title: String, progress: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(NotificationManager::class.java)
         nm.notify(NOTIF_ID, buildNotification(title, progress, false))
     }
