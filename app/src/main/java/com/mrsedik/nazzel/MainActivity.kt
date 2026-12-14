@@ -48,6 +48,10 @@ class MainActivity : ComponentActivity() {
             HammelTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     val vm: AppViewModel = viewModel()
+                    val testUrl = intent?.getStringExtra("autotest_url")
+                    LaunchedEffect(testUrl) {
+                        if (testUrl != null) vm.autoTest(testUrl)
+                    }
                     val shared = incoming
                     LaunchedEffect(shared) {
                         if (shared != null) {

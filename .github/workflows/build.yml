@@ -1,4 +1,4 @@
-name: Build APK
+name: Build, test and release APK
 
 on:
   push:
@@ -20,28 +20,91 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Show Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms" || true
-
       - name: Make gradlew executable
         run: chmod +x gradlew
 
       - name: Build APK
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
+      - name: Show APK info
+        run: ls -lh app/build/outputs/apk/release/
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: hammel-apk
+          name: apk
           path: app/build/outputs/apk/release/*.apk
 
+  emulator-test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 24
+            target: default
+          - api: 34
+            target: google_apis
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run emulator test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            APK=$(ls apk/*.apk | head -1)
+            adb install -r "$APK"
+            adb shell pm list packages | grep nazzel
+            adb shell am start -n com.mrsedik.nazzel/.MainActivity --es autotest_url "https://download.samplelib.com/mp4/sample-5s.mp4"
+            sleep 60
+            adb shell screencap -p /sdcard/home.png
+            adb pull /sdcard/home.png home-${{ matrix.api }}.png
+            adb shell ls -l /sdcard/Android/data/com.mrsedik.nazzel/files/Hammel/ || echo "NO_FILES_DIR"
+            adb shell run-as com.mrsedik.nazzel ls -l files/Hammel/ || true
+            adb logcat -d | grep -iE "nazzel|youtubedl|yt-dlp|Exception" | tail -60
+            COUNT=$(adb shell ls /sdcard/Android/data/com.mrsedik.nazzel/files/Hammel/ 2>/dev/null | wc -l)
+            echo "downloaded files: $COUNT"
+            test "$COUNT" -ge 1
+
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-api-${{ matrix.api }}
+          path: home-${{ matrix.api }}.png
+          if-no-files-found: ignore
+
+  release:
+    needs: emulator-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+
       - name: Publish release
-        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.${{ github.run_number }}
           name: حمّل v0.1.${{ github.run_number }}
-          body: نسخة جديدة من تطبيق حمّل (تحميل فيديوهات من أي لينك).
-          files: app/build/outputs/apk/release/*.apk
+          body: نسخة متجربة على محاكي أندرويد 7 و14.
+          files: apk/*.apk

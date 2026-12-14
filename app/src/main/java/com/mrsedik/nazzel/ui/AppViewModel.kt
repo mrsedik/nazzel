@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mrsedik.nazzel.core.DownloadService
+import com.mrsedik.nazzel.core.FormatKind
 import com.mrsedik.nazzel.core.MediaFormat
 import com.mrsedik.nazzel.core.MediaInfo
 import com.mrsedik.nazzel.core.YtDlp
@@ -55,6 +56,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 info = YtDlp.info(url)
             } catch (e: Exception) {
                 error = friendly(e.message)
+            } finally {
+                analyzing = false
+            }
+        }
+    }
+
+    fun autoTest(url: String) {
+        link = url
+        error = null
+        analyzing = true
+        viewModelScope.launch {
+            try {
+                val result = YtDlp.info(url)
+                info = result
+                val format = result.formats.firstOrNull { it.kind == FormatKind.VIDEO }
+                    ?: result.formats.firstOrNull()
+                if (format != null) enqueue(format) else error = "no formats found"
+            } catch (e: Exception) {
+                error = "autotest failed: " + (e.message ?: "")
             } finally {
                 analyzing = false
             }
