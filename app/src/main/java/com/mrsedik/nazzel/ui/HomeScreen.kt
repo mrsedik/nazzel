@@ -71,7 +71,7 @@ fun HomeScreen(vm: AppViewModel, onGoDownloads: () -> Unit) {
 
         OutlinedTextField(
             value = vm.link,
-            onValueChange = { vm.setLink(it) },
+            onValueChange = { vm.updateLink(it) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("اللينك") },
             placeholder = { Text("https://...") },
@@ -81,7 +81,7 @@ fun HomeScreen(vm: AppViewModel, onGoDownloads: () -> Unit) {
                     IconButton(onClick = {
                         val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         val text = clip.primaryClip?.getItemAt(0)?.text?.toString()
-                        if (!text.isNullOrBlank()) vm.setLink(text.trim())
+                        if (!text.isNullOrBlank()) vm.updateLink(text.trim())
                     }) {
                         Icon(Icons.Filled.ContentPaste, contentDescription = "لصق")
                     }

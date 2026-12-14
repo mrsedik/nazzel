@@ -29,7 +29,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<String?>(null)
         private set
 
-    fun setLink(value: String) {
+    fun updateLink(value: String) {
         link = value
         error = null
     }

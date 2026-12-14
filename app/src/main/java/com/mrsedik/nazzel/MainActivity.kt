@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                     val shared = incoming
                     LaunchedEffect(shared) {
                         if (shared != null) {
-                            vm.setLink(shared)
+                            vm.updateLink(shared)
                             incoming = null
                         }
                     }
