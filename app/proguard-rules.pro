@@ -1,0 +1,3 @@
+-keep class com.yausername.** { *; }
+-keep class org.json.** { *; }
+-dontwarn com.yausername.**

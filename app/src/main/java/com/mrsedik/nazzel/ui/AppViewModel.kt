@@ -1,0 +1,81 @@
+package com.mrsedik.nazzel.ui
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.mrsedik.nazzel.core.DownloadService
+import com.mrsedik.nazzel.core.MediaFormat
+import com.mrsedik.nazzel.core.MediaInfo
+import com.mrsedik.nazzel.core.YtDlp
+import kotlinx.coroutines.launch
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+
+    var link by mutableStateOf("")
+        private set
+
+    var info by mutableStateOf<MediaInfo?>(null)
+        private set
+
+    var analyzing by mutableStateOf(false)
+        private set
+
+    var error by mutableStateOf<String?>(null)
+        private set
+
+    var message by mutableStateOf<String?>(null)
+        private set
+
+    fun setLink(value: String) {
+        link = value
+        error = null
+    }
+
+    fun clearAll() {
+        link = ""
+        info = null
+        error = null
+    }
+
+    fun clearMessage() {
+        message = null
+    }
+
+    fun analyze() {
+        val url = link.trim()
+        if (url.isBlank()) return
+        error = null
+        info = null
+        analyzing = true
+        viewModelScope.launch {
+            try {
+                info = YtDlp.info(url)
+            } catch (e: Exception) {
+                error = friendly(e.message)
+            } finally {
+                analyzing = false
+            }
+        }
+    }
+
+    fun enqueue(format: MediaFormat) {
+        val current = info ?: return
+        DownloadService.enqueue(getApplication(), current.url, current.title, format)
+        message = "بدأ التحميل: " + current.title
+        info = null
+        link = ""
+    }
+
+    private fun friendly(raw: String?): String {
+        val s = raw ?: return "حصل خطأ. جرّب لينك تاني."
+        return when {
+            s.contains("Unsupported URL", true) -> "الموقع ده مش مدعوم."
+            s.contains("login", true) || s.contains("cookies", true) -> "الموقع ده بيطلب تسجيل دخول."
+            s.contains("HTTP Error 404", true) -> "اللينك مش موجود."
+            else -> s.take(300)
+        }
+    }
+}

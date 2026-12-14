@@ -1,0 +1,84 @@
+package com.mrsedik.nazzel.core
+
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+
+object YtDlp {
+
+    fun applyCommon(request: YoutubeDLRequest) {
+        request.addOption("--no-playlist")
+        request.addOption("--no-warnings")
+        request.addOption("--no-mtime")
+        request.addOption("--restrict-filenames")
+        if (Prefs.instagramEnabled && Prefs.instagramCookies.isNotBlank()) {
+            try {
+                val f = File(com.mrsedik.nazzel.NazzelApp.appContext().cacheDir, "cookies.txt")
+                f.writeText(Prefs.instagramCookies)
+                request.addOption("--cookies", f.absolutePath)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    suspend fun info(url: String): MediaInfo = withContext(Dispatchers.IO) {
+        val request = YoutubeDLRequest(url)
+        request.addOption("-J")
+        applyCommon(request)
+        val response = YoutubeDL.getInstance().execute(request)
+        val json = JSONObject(response.out)
+        parse(json, url)
+    }
+
+    private fun parse(json: JSONObject, url: String): MediaInfo {
+        val title = json.optString("title").ifBlank { "فيديو" }
+        val uploader = json.optString("uploader").ifBlank { null }
+        val thumb = json.optString("thumbnail").ifBlank { null }
+        val duration = json.optInt("duration", 0)
+
+        val heights = sortedSetOf<Int>()
+        var hasImage = false
+        val arr = json.optJSONArray("formats")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val f = arr.optJSONObject(i) ?: continue
+                val vcodec = f.optString("vcodec", "none")
+                val acodec = f.optString("acodec", "none")
+                val height = f.optInt("height", 0)
+                if (vcodec != "none" && height > 0) heights.add(height)
+                if (vcodec == "none" && acodec == "none") hasImage = true
+            }
+        }
+
+        val formats = mutableListOf<MediaFormat>()
+        formats.add(
+            MediaFormat("best", "أفضل جودة متاحة", "mp4", FormatKind.VIDEO, null, "bestvideo+bestaudio/best")
+        )
+        for (h in heights.sortedDescending()) {
+            formats.add(
+                MediaFormat(
+                    "v$h", "$h" + "p", "mp4", FormatKind.VIDEO, null,
+                    "bestvideo[height<=$h]+bestaudio/best[height<=$h]"
+                )
+            )
+        }
+        formats.add(
+            MediaFormat("audio", "صوت فقط (MP3)", "mp3", FormatKind.AUDIO, null, "bestaudio/best")
+        )
+        if (hasImage) {
+            formats.add(MediaFormat("image", "صورة", "jpg", FormatKind.IMAGE, null, "best"))
+        }
+
+        return MediaInfo(
+            url = url,
+            title = title,
+            uploader = uploader,
+            thumbnail = thumb,
+            durationSec = if (duration > 0) duration else null,
+            formats = formats
+        )
+    }
+}
