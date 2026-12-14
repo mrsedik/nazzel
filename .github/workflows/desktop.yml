@@ -25,6 +25,7 @@ jobs:
       - name: Fetch yt-dlp
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path "desktop/Hammel/assets" | Out-Null
           $dst = "desktop/Hammel/assets/yt-dlp.exe"
           Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile $dst -UseBasicParsing
           Get-Item $dst | Select-Object Name, Length
@@ -34,6 +35,7 @@ jobs:
         run: |
           Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip -UseBasicParsing
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg -Force
+          New-Item -ItemType Directory -Force -Path "desktop/Hammel/assets" | Out-Null
           $exe = Get-ChildItem ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
           Copy-Item $exe.FullName "desktop/Hammel/assets/ffmpeg.exe"
           Get-Item "desktop/Hammel/assets/ffmpeg.exe" | Select-Object Name, Length

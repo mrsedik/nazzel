@@ -3,6 +3,10 @@ name: Build, test and release APK
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+      - '*.md'
   workflow_dispatch:
 
 permissions:
