@@ -1,0 +1,86 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Fetch yt-dlp
+        shell: pwsh
+        run: |
+          $dst = "desktop/Hammel/assets/yt-dlp.exe"
+          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile $dst -UseBasicParsing
+          Get-Item $dst | Select-Object Name, Length
+
+      - name: Fetch ffmpeg
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip -UseBasicParsing
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg -Force
+          $exe = Get-ChildItem ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          Copy-Item $exe.FullName "desktop/Hammel/assets/ffmpeg.exe"
+          Get-Item "desktop/Hammel/assets/ffmpeg.exe" | Select-Object Name, Length
+
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build desktop/Hammel/Hammel.csproj -c Release -p:Platform=x64
+          Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object FullName, Length
+
+      - name: Test real download
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
+          $out = Join-Path $env:TEMP "hammeltest"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          & $exe --cli --url "https://download.samplelib.com/mp4/sample-5s.mp4" --out $out
+          $code = $LASTEXITCODE
+          Write-Host "exit=$code"
+          $files = Get-ChildItem $out -File -ErrorAction SilentlyContinue
+          if (-not $files -or $files.Count -lt 1) { throw "لا يوجد ملف بعد التحميل" }
+          if ($files[0].Length -lt 10000) { throw "الملف صغير أوي: $($files[0].Length)" }
+          Write-Host "OK: $($files[0].Name) $($files[0].Length) bytes"
+          if ($code -ne 0) { throw "exit code $code" }
+
+      - name: Screenshot of the window
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
+          & $exe --screenshot desktop-shot.png
+          if (-not (Test-Path desktop-shot.png)) { throw "مفيش صورة" }
+          Get-Item desktop-shot.png | Select-Object Name, Length
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item $exe dist/Hammel.exe
+          Get-ChildItem dist
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v0.1.${{ github.run_number }}
+          name: حمّل ويندوز v0.1.${{ github.run_number }}
+          body: نسخة ويندوز من حمّل، متجربة على Windows Server 2022 (تحميل حقيقي + فتح الواجهة).
+          files: |
+            dist/Hammel.exe
+            desktop-shot.png
