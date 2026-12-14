@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - api: 24
+          - api: 26
             target: default
           - api: 34
             target: google_apis
@@ -89,10 +89,17 @@ jobs:
           name: apk
           path: apk
 
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screen-api-*
+          path: shots
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.${{ github.run_number }}
           name: حمّل v0.1.${{ github.run_number }}
-          body: نسخة متجربة على محاكي أندرويد 7 و14.
-          files: apk/*.apk
+          body: نسخة متجربة على محاكي أندرويد 8 و14.
+          files: |
+            apk/*.apk
+            shots/**/*.png
