@@ -2,7 +2,6 @@ package com.mrsedik.nazzel.core
 
 import com.mrsedik.nazzel.NazzelApp
 import com.yausername.youtubedl_android.YoutubeDL
-import com.mrsedik.nazzel.NazzelApp
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
