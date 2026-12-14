@@ -66,7 +66,7 @@ jobs:
         shell: pwsh
         run: |
           $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
-          $p = Start-Process -FilePath $exe -ArgumentList @('--screenshot','desktop-shot.png') -Wait -PassThru -NoNewWindow
+          $p = Start-Process -FilePath $exe -ArgumentList @('--screenshot','desktop-shot.png','--url','https://download.samplelib.com/mp4/sample-5s.mp4') -Wait -PassThru -NoNewWindow
           Write-Host "screenshot exit=$($p.ExitCode)"
           if (-not (Test-Path desktop-shot.png)) { throw "no screenshot" }
           Get-Item desktop-shot.png | Select-Object Name, Length

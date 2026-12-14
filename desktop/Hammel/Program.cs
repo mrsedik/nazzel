@@ -30,7 +30,7 @@ namespace Hammel
             {
                 var i = Array.IndexOf(args, "--screenshot");
                 var path = i + 1 < args.Length ? args[i + 1] : "shot.png";
-                return RunScreenshot(path);
+                return RunScreenshot(path, args);
             }
 
             try
@@ -84,14 +84,17 @@ namespace Hammel
             }
         }
 
-        private static int RunScreenshot(string path)
+        private static int RunScreenshot(string path, string[] args)
         {
+            try { Engine.EnsureBinaries(null); } catch { }
             var form = new MainForm();
             form.Show();
-            for (int i = 0; i < 40; i++)
+            Pump(1500);
+            var url = GetArg(args, "--url");
+            if (!string.IsNullOrEmpty(url))
             {
-                Application.DoEvents();
-                Thread.Sleep(50);
+                form.LoadUrlAndAnalyzeSync(url);
+                Pump(2500);
             }
             using (var bmp = new System.Drawing.Bitmap(form.Width, form.Height))
             {
@@ -100,6 +103,16 @@ namespace Hammel
             }
             form.Close();
             return 0;
+        }
+
+        private static void Pump(int ms)
+        {
+            var until = Environment.TickCount + ms;
+            while (Environment.TickCount < until)
+            {
+                Application.DoEvents();
+                Thread.Sleep(30);
+            }
         }
 
         private static string GetArg(string[] args, string name)

@@ -26,19 +26,20 @@ namespace Hammel
         private readonly Label lblEngine = new Label();
 
         private MediaInfo _info;
-        private string _settingsPath;
+        private readonly string _settingsPath;
 
         public MainForm()
         {
             Text = "حمّل — تحميل فيديوهات من أي لينك";
             Width = 940;
-            Height = 640;
-            MinimumSize = new Size(760, 520);
+            Height = 660;
+            MinimumSize = new Size(760, 540);
             StartPosition = FormStartPosition.CenterScreen;
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
             Font = new Font("Segoe UI", 10f);
             BackColor = Color.FromArgb(248, 250, 252);
+            Padding = new Padding(10);
 
             _settingsPath = Path.Combine(Engine.DataDir, "settings.ini");
             Directory.CreateDirectory(Engine.DataDir);
@@ -55,87 +56,95 @@ namespace Hammel
 
         private TabPage BuildDownloadTab()
         {
-            var page = new TabPage("تحميل جديد") { BackColor = Color.FromArgb(248, 250, 252) };
+            var page = new TabPage("تحميل جديد") { BackColor = Color.FromArgb(248, 250, 252), Padding = new Padding(8) };
 
-            var lblLink = new Label { Text = "اللينك", Left = 20, Top = 22, Width = 60, AutoSize = true };
-            txtLink.Left = 85;
-            txtLink.Top = 18;
-            txtLink.Width = 600;
-            txtLink.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            // ---- top row: link + buttons
+            var top = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 44,
+                ColumnCount = 3,
+                RowCount = 1
+            };
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96f));
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 132f));
+
+            txtLink.Dock = DockStyle.Fill;
             txtLink.Font = new Font("Segoe UI", 11f);
+            txtLink.Margin = new Padding(0, 6, 0, 6);
 
             btnPaste.Text = "لصق";
-            btnPaste.Left = 700;
-            btnPaste.Top = 16;
-            btnPaste.Width = 90;
-            btnPaste.Height = 32;
-            btnPaste.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnPaste.Dock = DockStyle.Fill;
+            btnPaste.Margin = new Padding(6, 6, 0, 6);
             btnPaste.Click += (s, e) =>
             {
                 if (Clipboard.ContainsText()) txtLink.Text = Clipboard.GetText().Trim();
             };
 
             btnAnalyze.Text = "تحليل اللينك";
-            btnAnalyze.Left = 800;
-            btnAnalyze.Top = 16;
-            btnAnalyze.Width = 110;
-            btnAnalyze.Height = 32;
-            btnAnalyze.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnAnalyze.Dock = DockStyle.Fill;
+            btnAnalyze.Margin = new Padding(6, 6, 0, 6);
             btnAnalyze.Click += async (s, e) => await AnalyzeAsync();
 
-            picThumb.Left = 780;
-            picThumb.Top = 62;
-            picThumb.Width = 130;
-            picThumb.Height = 74;
+            top.Controls.Add(txtLink, 0, 0);
+            top.Controls.Add(btnPaste, 1, 0);
+            top.Controls.Add(btnAnalyze, 2, 0);
+
+            // ---- info row: thumbnail + title
+            var info = new Panel { Dock = DockStyle.Top, Height = 96, Padding = new Padding(0, 8, 0, 4) };
+
+            picThumb.Dock = DockStyle.Right;
+            picThumb.Width = 140;
             picThumb.SizeMode = PictureBoxSizeMode.Zoom;
             picThumb.BorderStyle = BorderStyle.FixedSingle;
-            picThumb.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             picThumb.Visible = false;
 
-            lblTitle.Left = 20;
-            lblTitle.Top = 64;
-            lblTitle.Width = 740;
-            lblTitle.Height = 44;
-            lblTitle.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
-            lblTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-
-            lblMeta.Left = 20;
-            lblMeta.Top = 108;
-            lblMeta.Width = 740;
-            lblMeta.Height = 24;
+            var textPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 8, 0) };
+            lblTitle.Dock = DockStyle.Top;
+            lblTitle.Height = 46;
+            lblTitle.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
+            lblTitle.AutoEllipsis = true;
+            lblMeta.Dock = DockStyle.Top;
+            lblMeta.Height = 26;
             lblMeta.ForeColor = Color.DimGray;
-            lblMeta.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            textPanel.Controls.Add(lblMeta);
+            textPanel.Controls.Add(lblTitle);
 
-            lvFormats.Left = 20;
-            lvFormats.Top = 140;
-            lvFormats.Width = 740;
-            lvFormats.Height = 300;
+            info.Controls.Add(textPanel);
+            info.Controls.Add(picThumb);
+
+            // ---- bottom: download button + status
+            var bottom = new Panel { Dock = DockStyle.Bottom, Height = 54, Padding = new Padding(0, 8, 0, 0) };
+            btnDownload.Text = "تحميل المحدد";
+            btnDownload.Dock = DockStyle.Left;
+            btnDownload.Width = 190;
+            btnDownload.Height = 40;
+            btnDownload.Click += (s, e) => StartSelectedDownload();
+
+            lblStatus.Dock = DockStyle.Fill;
+            lblStatus.TextAlign = ContentAlignment.MiddleRight;
+            lblStatus.ForeColor = Color.DimGray;
+            lblStatus.Text = "الصق لينك واضغط تحليل.";
+
+            bottom.Controls.Add(lblStatus);
+            bottom.Controls.Add(btnDownload);
+
+            // ---- formats list fills the rest
+            lvFormats.Dock = DockStyle.Fill;
             lvFormats.View = View.Details;
             lvFormats.FullRowSelect = true;
             lvFormats.MultiSelect = false;
             lvFormats.HideSelection = false;
-            lvFormats.Columns.Add("الجودة", 420);
+            lvFormats.Columns.Add("الجودة", 480);
             lvFormats.Columns.Add("الصيغة", 120);
-            lvFormats.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
             lvFormats.RightToLeftLayout = true;
             lvFormats.DoubleClick += (s, e) => StartSelectedDownload();
 
-            btnDownload.Text = "تحميل المحدد";
-            btnDownload.Left = 20;
-            btnDownload.Top = 452;
-            btnDownload.Width = 180;
-            btnDownload.Height = 38;
-            btnDownload.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            btnDownload.Click += (s, e) => StartSelectedDownload();
-
-            lblStatus.Left = 215;
-            lblStatus.Top = 462;
-            lblStatus.Width = 545;
-            lblStatus.Height = 24;
-            lblStatus.ForeColor = Color.DimGray;
-            lblStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-
-            page.Controls.AddRange(new Control[] { lblLink, txtLink, btnPaste, btnAnalyze, picThumb, lblTitle, lblMeta, lvFormats, btnDownload, lblStatus });
+            page.Controls.Add(lvFormats);
+            page.Controls.Add(bottom);
+            page.Controls.Add(info);
+            page.Controls.Add(top);
             return page;
         }
 
@@ -153,15 +162,14 @@ namespace Hammel
 
         private TabPage BuildSettingsTab()
         {
-            var page = new TabPage("الإعدادات") { BackColor = Color.FromArgb(248, 250, 252) };
+            var page = new TabPage("الإعدادات") { BackColor = Color.FromArgb(248, 250, 252), Padding = new Padding(16) };
 
-            var lbl = new Label { Text = "مكان الحفظ", Left = 24, Top = 26, Width = 100, AutoSize = true };
-            txtFolder.Left = 130;
-            txtFolder.Top = 22;
-            txtFolder.Width = 560;
-            txtFolder.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            var lbl = new Label { Text = "مكان الحفظ", Dock = DockStyle.Top, Height = 26 };
+            txtFolder.Dock = DockStyle.Top;
+            txtFolder.Height = 30;
 
-            var btnBrowse = new Button { Text = "اختيار مجلد", Left = 700, Top = 20, Width = 130, Height = 30, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var browseRow = new Panel { Dock = DockStyle.Top, Height = 42, Padding = new Padding(0, 6, 0, 0) };
+            var btnBrowse = new Button { Text = "اختيار مجلد", Dock = DockStyle.Left, Width = 150 };
             btnBrowse.Click += (s, e) =>
             {
                 using (var dlg = new FolderBrowserDialog())
@@ -173,51 +181,85 @@ namespace Hammel
                     }
                 }
             };
+            browseRow.Controls.Add(btnBrowse);
 
             chkOpenFolder.Text = "افتح المجلد بعد ما التحميل يخلص";
-            chkOpenFolder.Left = 24;
-            chkOpenFolder.Top = 70;
-            chkOpenFolder.Width = 380;
+            chkOpenFolder.Dock = DockStyle.Top;
+            chkOpenFolder.Height = 34;
             chkOpenFolder.CheckedChanged += (s, e) => SaveSettings();
 
-            var btnUpdate = new Button { Text = "تحديث المحرك", Left = 24, Top = 110, Width = 160, Height = 34 };
+            var engineRow = new Panel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(0, 8, 0, 0) };
+            var btnUpdate = new Button { Text = "تحديث المحرك", Dock = DockStyle.Left, Width = 160, Height = 32 };
             btnUpdate.Click += (s, e) =>
             {
                 try
                 {
                     var outp = Engine.UpdateEngine(null);
-                    lblEngine.Text = "آخر تحديث: " + (string.IsNullOrWhiteSpace(outp) ? "تم" : outp.Split('\n').Last().Trim());
+                    lblEngine.Text = "المحرك: " + (string.IsNullOrWhiteSpace(outp) ? "تم التحديث" : outp.Split('\n').Last().Trim());
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show("التحديث فشل: " + ex.Message, "حمّل");
                 }
             };
-
-            lblEngine.Left = 200;
-            lblEngine.Top = 118;
-            lblEngine.Width = 620;
-            lblEngine.Height = 24;
+            lblEngine.Dock = DockStyle.Fill;
+            lblEngine.TextAlign = ContentAlignment.MiddleRight;
             lblEngine.ForeColor = Color.DimGray;
+            lblEngine.Text = "المحرك جاهز";
+            engineRow.Controls.Add(lblEngine);
+            engineRow.Controls.Add(btnUpdate);
 
             var about = new Label
             {
-                Left = 24,
-                Top = 165,
-                Width = 800,
-                Height = 160,
-                Text = "حمّل — نسخة ويندوز\r\n\r\nبيشتغل بمحرك yt-dlp + ffmpeg المدمجين. بيحمّل من أكتر من 1800 موقع،" +
-                       " بس مش من أي حاجة ورا DRM أو اشتراك مدفوع.\r\n\r\nالكود مفتوح: github.com/mrsedik/nazzel",
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+                Dock = DockStyle.Fill,
+                Text = "حمّل — نسخة ويندوز\r\n\r\nبيشتغل بمحرك yt-dlp + ffmpeg المدمجين، وبيحمّل من أكتر من 1800 موقع،" +
+                       " بس مش من أي حاجة ورا DRM أو اشتراك مدفوع.\r\n\r\nالكود مفتوح: github.com/mrsedik/nazzel"
             };
 
-            page.Controls.AddRange(new Control[] { lbl, txtFolder, btnBrowse, chkOpenFolder, btnUpdate, lblEngine, about });
+            page.Controls.Add(about);
+            page.Controls.Add(engineRow);
+            page.Controls.Add(chkOpenFolder);
+            page.Controls.Add(browseRow);
+            page.Controls.Add(txtFolder);
+            page.Controls.Add(lbl);
             return page;
         }
 
         private void UpdateEngineLabel()
         {
-            lblEngine.Text = File.Exists(Engine.YtDlpPath) ? "المحرك جاهز" : "المحرك هيتجهز أول تحميل";
+            lblEngine.Text = File.Exists(Engine.YtDlpPath) ? "المحرك جاهز" : "المحرك هيتجهز أول تشغيل";
+        }
+
+        public void LoadUrlAndAnalyzeSync(string url)
+        {
+            txtLink.Text = url;
+            try
+            {
+                ApplyInfo(Engine.Analyze(url, null));
+            }
+            catch (Exception ex)
+            {
+                lblStatus.Text = "فشل التحليل: " + ex.Message;
+            }
+        }
+
+        private void ApplyInfo(MediaInfo info)
+        {
+            _info = info;
+            lblTitle.Text = info.Title;
+            lblMeta.Text = (info.Uploader ?? "") +
+                           (info.Duration > 0 ? "  |  " + TimeSpan.FromSeconds(info.Duration).ToString(@"mm\:ss") : "");
+            lvFormats.Items.Clear();
+            foreach (var f in info.Formats)
+            {
+                var item = new ListViewItem(f.Label);
+                item.SubItems.Add(f.Ext.ToUpper());
+                item.Tag = f;
+                lvFormats.Items.Add(item);
+            }
+            if (lvFormats.Items.Count > 0) lvFormats.Items[0].Selected = true;
+            lblStatus.Text = "اختار الجودة واضغط تحميل.";
+            LoadThumb(info.Thumbnail);
         }
 
         private async Task AnalyzeAsync()
@@ -232,7 +274,8 @@ namespace Hammel
                 var info = await Task.Run(() => Engine.Analyze(url, null));
                 _info = info;
                 lblTitle.Text = info.Title;
-                lblMeta.Text = (info.Uploader ?? "") + (info.Duration > 0 ? "  •  " + TimeSpan.FromSeconds(info.Duration).ToString(@"mm\:ss") : "");
+                lblMeta.Text = (info.Uploader ?? "") +
+                               (info.Duration > 0 ? "  •  " + TimeSpan.FromSeconds(info.Duration).ToString(@"mm\:ss") : "");
                 lvFormats.Items.Clear();
                 foreach (var f in info.Formats)
                 {
@@ -303,11 +346,7 @@ namespace Hammel
                 {
                     var file = Engine.Download(url, fmt.Selector, fmt.Audio, outDir, (p, s) =>
                     {
-                        try
-                        {
-                            Invoke(new Action(() => row.SetProgress(p, s)));
-                        }
-                        catch { }
+                        try { Invoke(new Action(() => row.SetProgress(p, s))); } catch { }
                     }, row.Token);
                     Invoke(new Action(() =>
                     {
@@ -376,51 +415,39 @@ namespace Hammel
 
         public DownloadRow(string title, string quality)
         {
-            Height = 92;
-            Width = 780;
+            Height = 96;
+            Width = 800;
             BackColor = Color.White;
             BorderStyle = BorderStyle.FixedSingle;
             RightToLeft = RightToLeft.Yes;
             Margin = new Padding(4, 4, 4, 8);
 
             lblTitle.Text = title + "  (" + quality + ")";
-            lblTitle.Left = 12;
-            lblTitle.Top = 10;
-            lblTitle.Width = 620;
-            lblTitle.Height = 22;
+            lblTitle.Dock = DockStyle.Top;
+            lblTitle.Height = 24;
             lblTitle.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
             lblTitle.AutoEllipsis = true;
-            lblTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
-            bar.Left = 12;
-            bar.Top = 38;
-            bar.Width = 620;
+            var barRow = new Panel { Dock = DockStyle.Top, Height = 28, Padding = new Padding(0, 4, 0, 0) };
+            bar.Dock = DockStyle.Fill;
             bar.Height = 18;
-            bar.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            barRow.Controls.Add(bar);
 
-            lblStatus.Text = "في الانتظار";
-            lblStatus.Left = 12;
-            lblStatus.Top = 60;
-            lblStatus.Width = 620;
+            lblStatus.Dock = DockStyle.Top;
             lblStatus.Height = 22;
             lblStatus.ForeColor = Color.DimGray;
-            lblStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            lblStatus.Text = "في الانتظار";
 
+            var btnRow = new Panel { Dock = DockStyle.Bottom, Height = 34 };
             btnCancel.Text = "إلغاء";
-            btnCancel.Left = 650;
-            btnCancel.Top = 34;
-            btnCancel.Width = 110;
-            btnCancel.Height = 30;
-            btnCancel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnCancel.Dock = DockStyle.Left;
+            btnCancel.Width = 100;
             btnCancel.Click += (s, e) => _cts.Cancel();
 
-            btnOpen.Text = "فتح";
-            btnOpen.Left = 650;
-            btnOpen.Top = 34;
-            btnOpen.Width = 110;
-            btnOpen.Height = 30;
+            btnOpen.Text = "فتح المجلد";
+            btnOpen.Dock = DockStyle.Left;
+            btnOpen.Width = 120;
             btnOpen.Visible = false;
-            btnOpen.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnOpen.Click += (s, e) =>
             {
                 if (_file != null)
@@ -428,8 +455,13 @@ namespace Hammel
                     try { Process.Start("explorer.exe", "/select,\"" + _file + "\""); } catch { }
                 }
             };
+            btnRow.Controls.Add(btnCancel);
+            btnRow.Controls.Add(btnOpen);
 
-            Controls.AddRange(new Control[] { lblTitle, bar, lblStatus, btnCancel, btnOpen });
+            Controls.Add(btnRow);
+            Controls.Add(lblStatus);
+            Controls.Add(barRow);
+            Controls.Add(lblTitle);
         }
 
         public void SetProgress(double pct, string speed)
