@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -73,6 +74,7 @@ class DownloadService : Service() {
 
     private suspend fun runJob(id: String) {
         val p = params[id] ?: return
+        Log.i("Hammel", "DOWNLOAD_START " + p.url)
         DownloadRepo.update(id) { it.copy(status = JobStatus.RUNNING) }
 
         val outDir = Storage.downloadDir(this)
@@ -95,10 +97,12 @@ class DownloadService : Service() {
             val newest = outDir.listFiles()
                 ?.filter { it.isFile }
                 ?.maxByOrNull { it.lastModified() }
+            Log.i("Hammel", "DOWNLOAD_DONE " + (newest?.absolutePath ?: "none"))
             DownloadRepo.update(id) {
                 it.copy(status = JobStatus.DONE, progress = 1f, filePath = newest?.absolutePath)
             }
         } catch (e: Exception) {
+            Log.e("Hammel", "DOWNLOAD_FAILED " + (e.message ?: ""))
             val canceled = DownloadRepo.jobs.value.firstOrNull { it.id == id }?.status == JobStatus.CANCELED
             DownloadRepo.update(id) {
                 it.copy(

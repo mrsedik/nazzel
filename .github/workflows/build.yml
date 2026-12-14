@@ -62,27 +62,15 @@ jobs:
 
       - name: Run emulator test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API_LEVEL: ${{ matrix.api }}
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set -x
-            APK=$(ls apk/*.apk | head -1)
-            adb install -r "$APK"
-            adb shell pm list packages | grep nazzel
-            adb shell am start -n com.mrsedik.nazzel/.MainActivity --es autotest_url "https://download.samplelib.com/mp4/sample-5s.mp4"
-            sleep 60
-            adb shell screencap -p /sdcard/home.png
-            adb pull /sdcard/home.png home-${{ matrix.api }}.png
-            adb shell ls -l /sdcard/Android/data/com.mrsedik.nazzel/files/Hammel/ || echo "NO_FILES_DIR"
-            adb shell run-as com.mrsedik.nazzel ls -l files/Hammel/ || true
-            adb logcat -d | grep -iE "nazzel|youtubedl|yt-dlp|Exception" | tail -60
-            COUNT=$(adb shell ls /sdcard/Android/data/com.mrsedik.nazzel/files/Hammel/ 2>/dev/null | wc -l)
-            echo "downloaded files: $COUNT"
-            test "$COUNT" -ge 1
+          script: bash .github/scripts/emulator-test.sh
 
       - name: Upload screenshot
         if: always()
