@@ -17,9 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -132,7 +132,7 @@ fun StatusesScreen() {
                                     modifier = Modifier.size(56.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Filled.Videocam, contentDescription = null)
+                                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
                                 }
                             } else {
                                 AsyncImage(
@@ -162,7 +162,7 @@ fun StatusesScreen() {
                                 val saved = StatusSource.save(context, file)
                                 note = if (saved != null) "اتحفظ في: " + saved else "مقدرتش أحفظ الملف."
                             }) {
-                                Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("حفظ")
                             }

@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -85,8 +85,8 @@ private fun AppScaffold(vm: AppViewModel) {
         bottomBar = {
             NavigationBar {
                 TabItem(tab == 0, "الرئيسية", Icons.Filled.Home) { tab = 0 }
-                TabItem(tab == 1, "التحميلات", Icons.Filled.Download) { tab = 1 }
-                TabItem(tab == 2, "ستاتس واتساب", Icons.Filled.Chat) { tab = 2 }
+                TabItem(tab == 1, "التحميلات", Icons.Filled.KeyboardArrowDown) { tab = 1 }
+                TabItem(tab == 2, "ستاتس واتساب", Icons.Filled.MailOutline) { tab = 2 }
                 TabItem(tab == 3, "الإعدادات", Icons.Filled.Settings) { tab = 3 }
             }
         }

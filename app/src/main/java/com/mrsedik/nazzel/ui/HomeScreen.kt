@@ -20,9 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -34,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,12 +78,12 @@ fun HomeScreen(vm: AppViewModel, onGoDownloads: () -> Unit) {
             maxLines = 3,
             trailingIcon = {
                 Row {
-                    IconButton(onClick = {
+                    TextButton(onClick = {
                         val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         val text = clip.primaryClip?.getItemAt(0)?.text?.toString()
                         if (!text.isNullOrBlank()) vm.updateLink(text.trim())
                     }) {
-                        Icon(Icons.Filled.ContentPaste, contentDescription = "لصق")
+                        Text("لصق")
                     }
                     if (vm.link.isNotBlank()) {
                         IconButton(onClick = { vm.clearAll() }) {
@@ -251,7 +251,7 @@ private fun FormatRow(format: MediaFormat, onPick: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (format.kind == FormatKind.AUDIO) Icons.Filled.MusicNote else Icons.Filled.Download,
+                    imageVector = if (format.kind == FormatKind.AUDIO) Icons.Filled.PlayArrow else Icons.Filled.KeyboardArrowDown,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
