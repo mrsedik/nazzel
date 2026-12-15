@@ -41,13 +41,13 @@ jobs:
 
       - name: Write signing key
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::warning::no signing key in secrets, APK will be debug-signed"
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::no signing passphrase in secrets, APK will be debug-signed"
             exit 0
           fi
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/hammel-release.p12"
+          openssl enc -d -aes-256-cbc -pbkdf2 -in signing/keystore.p12.enc -out "$RUNNER_TEMP/hammel-release.p12" -pass env:ANDROID_KEYSTORE_PASSWORD
           ls -l "$RUNNER_TEMP/hammel-release.p12"
           sha256sum "$RUNNER_TEMP/hammel-release.p12"
 
