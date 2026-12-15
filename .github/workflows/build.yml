@@ -77,12 +77,11 @@ jobs:
   emulator-test:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
-          - api: 24
-            target: default
           - api: 34
             target: google_apis
     steps:
@@ -100,7 +99,6 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run emulator test
-        continue-on-error: ${{ matrix.api == 24 }}
         uses: reactivecircus/android-emulator-runner@v2
         env:
           API_LEVEL: ${{ matrix.api }}
@@ -120,6 +118,47 @@ jobs:
           path: |
             home-${{ matrix.api }}.png
             settings-${{ matrix.api }}.png
+          if-no-files-found: ignore
+
+  emulator-legacy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run emulator test (Android 7)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API_LEVEL: 24
+        with:
+          api-level: 24
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/emulator-test.sh
+
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screen-api-24
+          path: |
+            home-24.png
+            settings-24.png
           if-no-files-found: ignore
 
   release:
