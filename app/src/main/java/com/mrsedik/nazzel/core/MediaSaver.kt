@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import androidx.core.content.FileProvider
 import java.io.File
 
@@ -25,6 +26,7 @@ object MediaSaver {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) publishModern(context, file, mime, kind, relative)
             else publishLegacy(context, file, mime, kind, relative)
         } catch (e: Exception) {
+            Log.e("Hammel", "PUBLISH_FAILED " + e.javaClass.simpleName + ": " + (e.message ?: ""))
             null
         }
     }
@@ -49,10 +51,17 @@ object MediaSaver {
             put(MediaStore.MediaColumns.RELATIVE_PATH, relative)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(collectionFor(kind), values) ?: return null
-        resolver.openOutputStream(uri)?.use { out ->
-            file.inputStream().use { input -> input.copyTo(out) }
-        } ?: return null
+        val uri = resolver.insert(collectionFor(kind), values)
+        if (uri == null) {
+            Log.e("Hammel", "PUBLISH_FAILED insert returned null for " + relative)
+            return null
+        }
+        val stream = resolver.openOutputStream(uri)
+        if (stream == null) {
+            Log.e("Hammel", "PUBLISH_FAILED no output stream for " + uri)
+            return null
+        }
+        stream.use { out -> file.inputStream().use { input -> input.copyTo(out) } }
         val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
         resolver.update(uri, done, null, null)
         return Saved(uri, relative)
@@ -71,7 +80,10 @@ object MediaSaver {
             else -> Environment.DIRECTORY_MOVIES
         }
         val dir = File(Environment.getExternalStoragePublicDirectory(base), "Hammel")
-        if (!dir.exists() && !dir.mkdirs()) return null
+        if (!dir.exists() && !dir.mkdirs()) {
+            Log.e("Hammel", "PUBLISH_FAILED cannot create " + dir.absolutePath)
+            return null
+        }
         val target = File(dir, file.name)
         file.copyTo(target, overwrite = true)
         MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf(mime), null)
