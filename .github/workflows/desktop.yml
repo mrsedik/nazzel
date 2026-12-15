@@ -17,6 +17,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Guard against committed secrets
+        shell: bash
+        run: |
+          if git ls-files | grep -Ei '\.(jks|keystore|p12|pfx)$|keystore\.properties|(^|/)\.env$'; then
+            echo "::error::A signing key or secret file is tracked in the repo."
+            exit 1
+          fi
+          echo "no secret files tracked"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:

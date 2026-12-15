@@ -18,6 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Guard against committed secrets
+        shell: bash
+        run: |
+          if git ls-files | grep -Ei '\.(jks|keystore|p12|pfx)$|keystore\.properties|(^|/)\.env$'; then
+            echo "::error::A signing key or secret file is tracked in the repo."
+            exit 1
+          fi
+          echo "no secret files tracked"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v6
         with:
@@ -31,6 +40,9 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Show APK info

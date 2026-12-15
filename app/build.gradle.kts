@@ -1,16 +1,20 @@
-import java.io.FileInputStream
-import java.util.Properties
+import java.io.File
+import java.util.Base64
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
-val keystorePropsFile = rootProject.file("keystore.properties")
-val keystoreProps = Properties().apply {
-    if (keystorePropsFile.exists()) {
-        FileInputStream(keystorePropsFile).use { load(it) }
-    }
+// Signing key comes from CI secrets, never from the repository.
+val keyB64: String? = System.getenv("ANDROID_KEYSTORE_BASE64")
+val keyPass: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyFile: File? = if (!keyB64.isNullOrBlank()) {
+    val f = File(System.getProperty("java.io.tmpdir"), "hammel-release.p12")
+    f.writeBytes(Base64.getDecoder().decode(keyB64.trim()))
+    f
+} else {
+    null
 }
 
 android {
@@ -21,8 +25,8 @@ android {
         applicationId = "com.mrsedik.nazzel"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
         }
@@ -30,11 +34,12 @@ android {
 
     signingConfigs {
         create("stable") {
-            if (keystorePropsFile.exists()) {
-                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
-                storePassword = keystoreProps.getProperty("storePassword")
-                keyAlias = keystoreProps.getProperty("keyAlias")
-                keyPassword = keystoreProps.getProperty("keyPassword")
+            val key = releaseKeyFile
+            if (key != null) {
+                storeFile = key
+                storePassword = keyPass
+                keyAlias = "hammel"
+                keyPassword = keyPass
             }
         }
     }
@@ -44,7 +49,7 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (keystorePropsFile.exists()) {
+            signingConfig = if (releaseKeyFile != null) {
                 signingConfigs.getByName("stable")
             } else {
                 signingConfigs.getByName("debug")
