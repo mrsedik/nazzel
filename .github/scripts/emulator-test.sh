@@ -8,6 +8,7 @@ ls -lh "$APK"
 adb wait-for-device
 adb install -r "$APK"
 adb shell pm list packages | grep nazzel
+adb shell pm grant com.mrsedik.nazzel android.permission.WRITE_EXTERNAL_STORAGE 2>/dev/null || true
 
 adb logcat -c || true
 adb shell am start -n com.mrsedik.nazzel/.MainActivity --es autotest_url "https://download.samplelib.com/mp4/sample-5s.mp4"

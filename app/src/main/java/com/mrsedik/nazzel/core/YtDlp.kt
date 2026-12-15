@@ -31,8 +31,6 @@ object YtDlp {
         request.addOption("--no-playlist")
         request.addOption("--no-warnings")
         request.addOption("--no-mtime")
-        request.addOption("--socket-timeout", "15")
-        request.addOption("--retries", "2")
         request.addOption("--restrict-filenames")
         if (Prefs.instagramEnabled && Prefs.instagramCookies.isNotBlank()) {
             try {
@@ -52,15 +50,40 @@ object YtDlp {
         }
     }
 
+    private val youtubeClients = listOf(
+        "android_vr,tv",
+        "ios,web_embedded",
+        "mweb"
+    )
+
     suspend fun info(url: String): MediaInfo = withContext(Dispatchers.IO) {
         awaitEngine()
-        val request = YoutubeDLRequest(url)
-        request.addOption("-J")
-        request.addOption("--no-check-formats")
-        applyCommon(request)
-        val response = YoutubeDL.getInstance().execute(request)
-        val json = JSONObject(response.out)
-        parse(json, url)
+        var lastError: Exception? = null
+        for (attempt in 0..youtubeClients.size) {
+            val request = YoutubeDLRequest(url)
+            request.addOption("-J")
+            applyCommon(request)
+            if (attempt > 0) {
+                request.addOption(
+                    "--extractor-args",
+                    "youtube:player_client=" + youtubeClients[attempt - 1]
+                )
+            }
+            try {
+                val response = YoutubeDL.getInstance().execute(request)
+                return@withContext parse(JSONObject(response.out), url)
+            } catch (e: Exception) {
+                lastError = e
+                val message = e.message ?: ""
+                val retryable = message.contains("Sign in to confirm", true) ||
+                    message.contains("not a bot", true) ||
+                    message.contains("nsig", true) ||
+                    message.contains("Unable to extract", true)
+                Log.w("Hammel", "ANALYZE_ATTEMPT " + attempt + " failed: " + message.take(120))
+                if (!retryable || attempt == youtubeClients.size) throw e
+            }
+        }
+        throw lastError ?: IllegalStateException("التحليل فشل")
     }
 
     private fun parse(json: JSONObject, url: String): MediaInfo {
