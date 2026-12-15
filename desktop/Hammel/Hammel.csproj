@@ -22,9 +22,4 @@
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>
 
-  <ItemGroup>
-    <EmbeddedResource Include="assets\yt-dlp.exe" Condition="Exists('assets\yt-dlp.exe')" />
-    <EmbeddedResource Include="assets\ffmpeg.exe" Condition="Exists('assets\ffmpeg.exe')" />
-  </ItemGroup>
-
 </Project>

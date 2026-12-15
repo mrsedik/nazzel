@@ -38,15 +38,38 @@ namespace Hammel
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Hammel"); }
         }
 
-        public static string BinDir { get { return Path.Combine(DataDir, "bin"); } }
+        public static string AppDir
+        {
+            get { return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location); }
+        }
+
+        public static string BinDir
+        {
+            get
+            {
+                var local = Path.Combine(AppDir, "bin");
+                if (File.Exists(Path.Combine(local, "yt-dlp.exe"))) return local;
+                var fallback = Path.Combine(DataDir, "bin");
+                if (File.Exists(Path.Combine(fallback, "yt-dlp.exe"))) return fallback;
+                return local;
+            }
+        }
         public static string YtDlpPath { get { return Path.Combine(BinDir, "yt-dlp.exe"); } }
         public static string FfmpegPath { get { return Path.Combine(BinDir, "ffmpeg.exe"); } }
 
         public static void EnsureBinaries(Action<string> log)
         {
-            Directory.CreateDirectory(BinDir);
-            ExtractIfMissing("yt-dlp.exe", YtDlpPath, log);
-            ExtractIfMissing("ffmpeg.exe", FfmpegPath, log);
+            if (File.Exists(YtDlpPath)) return;
+            // last resort: binaries embedded in older builds
+            try
+            {
+                Directory.CreateDirectory(BinDir);
+                ExtractIfMissing("yt-dlp.exe", YtDlpPath, log);
+            }
+            catch
+            {
+                throw new Exception("مجلد bin مش موجود جانب البرنامج. فك ضغط الـZIP كامل (مش البرنامج لوحده) وشغّله تاني.");
+            }
         }
 
         private static void ExtractIfMissing(string resourceSuffix, string target, Action<string> log)

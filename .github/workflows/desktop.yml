@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
 
@@ -22,34 +22,82 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Fetch yt-dlp
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "desktop/Hammel/assets" | Out-Null
-          $dst = "desktop/Hammel/assets/yt-dlp.exe"
-          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile $dst -UseBasicParsing
-          Get-Item $dst | Select-Object Name, Length
-
-      - name: Fetch ffmpeg
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip -UseBasicParsing
-          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg -Force
-          New-Item -ItemType Directory -Force -Path "desktop/Hammel/assets" | Out-Null
-          $exe = Get-ChildItem ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
-          Copy-Item $exe.FullName "desktop/Hammel/assets/ffmpeg.exe"
-          Get-Item "desktop/Hammel/assets/ffmpeg.exe" | Select-Object Name, Length
-
-      - name: Build
+      - name: Build exe
         shell: pwsh
         run: |
           dotnet build desktop/Hammel/Hammel.csproj -c Release -p:Platform=x64
-          Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object FullName, Length
+          $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
+          Write-Host "exe: $exe"
+          Get-Item $exe | Select-Object Length
 
-      - name: Test real download
+      - name: Fetch engine binaries
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/bin | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile dist/bin/yt-dlp.exe -UseBasicParsing
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip -UseBasicParsing
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg -Force
+          $f = Get-ChildItem ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          Copy-Item $f.FullName dist/bin/ffmpeg.exe
+          Get-ChildItem dist/bin | Select-Object Name, Length
+
+      - name: Assemble package
         shell: pwsh
         run: |
           $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
+          Copy-Item $exe dist/Hammel.exe
+          @"
+          حمّل — نسخة ويندوز
+          =====================
+
+          طريقة التشغيل:
+          1. فك ضغط الملف ده كامل في أي مجلد (مش تشغل Hammel.exe من جوه الـZIP).
+          2. افتح المجلد اللي فكيته، وادخل مجلد bin وتأكد إن فيه yt-dlp.exe و ffmpeg.exe.
+          3. شغّل Hammel.exe.
+
+          لو ويندوز ظهرت رسالة "Windows protected your PC":
+          - اضغط More info ثم Run anyway.
+
+          لو الملف جاي من الإنترنت وويندوز رافض يشغله:
+          - كليك يمين على Hammel.exe > Properties > علّم على Unblock > Apply > OK.
+
+          ملاحظات:
+          - البرنامج محتاج .NET Framework 4.8 (موجود في ويندوز 10 و11 افتراضيًا).
+          - التحميلات بتتحفظ في مجلد Downloads\Hammel وبتتغير من الإعدادات.
+          - الكود مفتوح: github.com/mrsedik/nazzel
+          "@ | Set-Content -Path dist/اقرأني.txt -Encoding UTF8
+          Compress-Archive -Path dist/* -DestinationPath Hammel-portable.zip -Force
+          Get-Item Hammel-portable.zip | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-package
+          path: Hammel-portable.zip
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-package
+
+      - name: Extract like a user would
+        shell: pwsh
+        run: |
+          Expand-Archive -Path Hammel-portable.zip -DestinationPath app -Force
+          Get-ChildItem -Recurse app | Select-Object FullName, Length
+
+      - name: Real download test
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "app/Hammel.exe"
           $out = Join-Path $env:TEMP "hammeltest"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           $p = Start-Process -FilePath $exe -ArgumentList @('--cli','--url','https://download.samplelib.com/mp4/sample-5s.mp4','--out',$out) -Wait -PassThru -NoNewWindow -RedirectStandardOutput cli.log -RedirectStandardError cli.err
@@ -62,29 +110,41 @@ jobs:
           Write-Host "OK: $($files[0].Name) $($files[0].Length) bytes"
           if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
 
-      - name: Screenshot of the window
+      - name: GUI screenshot
         shell: pwsh
         run: |
-          $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
-          $p = Start-Process -FilePath $exe -ArgumentList @('--screenshot','desktop-shot.png','--url','https://download.samplelib.com/mp4/sample-5s.mp4') -Wait -PassThru -NoNewWindow
+          $exe = Join-Path $PWD "app/Hammel.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList @('--screenshot','shot.png','--url','https://download.samplelib.com/mp4/sample-5s.mp4') -Wait -PassThru -NoNewWindow
           Write-Host "screenshot exit=$($p.ExitCode)"
-          if (-not (Test-Path desktop-shot.png)) { throw "no screenshot" }
-          Get-Item desktop-shot.png | Select-Object Name, Length
+          if (-not (Test-Path shot.png)) { throw "no screenshot" }
 
-      - name: Package
-        shell: pwsh
-        run: |
-          $exe = (Get-ChildItem -Recurse desktop/Hammel/bin -Filter Hammel.exe | Select-Object -First 1).FullName
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item $exe dist/Hammel.exe
-          Get-ChildItem dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shot-${{ matrix.os }}
+          path: shot.png
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-package
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shot-*
+          path: shots
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: desktop-v0.1.${{ github.run_number }}
-          name: حمّل ويندوز v0.1.${{ github.run_number }}
-          body: نسخة ويندوز من حمّل، متجربة على Windows Server 2022 (تحميل حقيقي + فتح الواجهة).
+          tag_name: desktop-v0.2.${{ github.run_number }}
+          name: حمّل ويندوز v0.2.${{ github.run_number }}
+          body: |
+            نسخة ويندوز جديدة: البرنامج لوحده صغير (~1 ميجا) والمحرك في مجلد bin جانبه.
+            اتجربت بتحميل حقيقي على ويندوز 2022 و2025.
+            فك ضغط الـZIP كامل وشغّل Hammel.exe.
           files: |
-            dist/Hammel.exe
-            desktop-shot.png
+            Hammel-portable.zip
+            shots/**/*.png
