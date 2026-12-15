@@ -1,5 +1,4 @@
 import java.io.File
-import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -7,15 +6,9 @@ plugins {
 }
 
 // Signing key comes from CI secrets, never from the repository.
-val keyB64: String? = System.getenv("ANDROID_KEYSTORE_BASE64")
+val keyPath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
 val keyPass: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-val releaseKeyFile: File? = if (!keyB64.isNullOrBlank()) {
-    val f = File(System.getProperty("java.io.tmpdir"), "hammel-release.p12")
-    f.writeBytes(Base64.getDecoder().decode(keyB64.trim()))
-    f
-} else {
-    null
-}
+val releaseKeyFile: File? = if (!keyPath.isNullOrBlank()) File(keyPath) else null
 
 android {
     namespace = "com.mrsedik.nazzel"
