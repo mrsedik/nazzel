@@ -88,7 +88,7 @@ class DownloadService : Service() {
         val request = YoutubeDLRequest(p.url)
         request.addOption("-o", template)
         request.addOption("-f", p.selector)
-        YtDlp.applyCommon(request)
+        YtDlp.applyCommon(request, p.url)
         if (p.audioOnly) {
             request.addOption("-x")
             request.addOption("--audio-format", "mp3")

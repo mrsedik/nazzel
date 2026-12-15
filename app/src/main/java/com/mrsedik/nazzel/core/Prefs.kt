@@ -29,4 +29,8 @@ object Prefs {
     var instagramCookies: String
         get() = sp.getString("instagram_cookies", "") ?: ""
         set(value) = sp.edit().putString("instagram_cookies", value).apply()
+
+    var youtubeCookies: String
+        get() = sp.getString("youtube_cookies", "") ?: ""
+        set(value) = sp.edit().putString("youtube_cookies", value).apply()
 }

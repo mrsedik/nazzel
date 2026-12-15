@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ fun SettingsScreen() {
     val context = LocalContext.current
     var instagram by remember { mutableStateOf(Prefs.instagramEnabled) }
     var cookies by remember { mutableStateOf(Prefs.instagramCookies) }
+    var ytCookies by remember { mutableStateOf(Prefs.youtubeCookies) }
     var granted by remember { mutableStateOf(Storage.hasAllFiles(context)) }
 
     Column(
@@ -92,6 +94,41 @@ fun SettingsScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("كوكيز يوتيوب (اختياري)", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = "مش محتاجها في العادي. لو يوتيوب قالك «Sign in to confirm you're not a bot» وفضلت الرسالة معاك، صدّر ملف cookies.txt من متصفحك وانت مسجّل دخول على يوتيوب، والصقه هنا.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = ytCookies,
+                    onValueChange = {
+                        ytCookies = it
+                        Prefs.youtubeCookies = it
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("محتوى cookies.txt") },
+                    maxLines = 6
+                )
+                if (ytCookies.isNotBlank()) {
+                    TextButton(onClick = {
+                        ytCookies = ""
+                        Prefs.youtubeCookies = ""
+                    }) { Text("امسح الكوكيز") }
+                }
+                Text(
+                    text = "الكوكيز دي بتفتح حسابك، فخليها عندك ومتبعتش حد.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 

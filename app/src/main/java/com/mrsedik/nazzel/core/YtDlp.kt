@@ -27,18 +27,30 @@ object YtDlp {
         }
     }
 
-    fun applyCommon(request: YoutubeDLRequest) {
+    private fun isYoutube(url: String): Boolean {
+        val u = url.lowercase()
+        return u.contains("youtube.com") || u.contains("youtu.be")
+    }
+
+    private fun attachCookies(request: YoutubeDLRequest, name: String, text: String) {
+        try {
+            val f = File(NazzelApp.appContext().cacheDir, name)
+            f.writeText(text)
+            request.addOption("--cookies", f.absolutePath)
+        } catch (_: Exception) {
+        }
+    }
+
+    fun applyCommon(request: YoutubeDLRequest, url: String = "") {
         request.addOption("--no-playlist")
         request.addOption("--no-warnings")
         request.addOption("--no-mtime")
         request.addOption("--restrict-filenames")
         if (Prefs.instagramEnabled && Prefs.instagramCookies.isNotBlank()) {
-            try {
-                val f = File(com.mrsedik.nazzel.NazzelApp.appContext().cacheDir, "cookies.txt")
-                f.writeText(Prefs.instagramCookies)
-                request.addOption("--cookies", f.absolutePath)
-            } catch (_: Exception) {
-            }
+            attachCookies(request, "cookies_instagram.txt", Prefs.instagramCookies)
+        }
+        if (Prefs.youtubeCookies.isNotBlank() && (url.isEmpty() || isYoutube(url))) {
+            attachCookies(request, "cookies_youtube.txt", Prefs.youtubeCookies)
         }
     }
 
@@ -62,8 +74,8 @@ object YtDlp {
         for (attempt in 0..youtubeClients.size) {
             val request = YoutubeDLRequest(url)
             request.addOption("-J")
-            applyCommon(request)
-            if (attempt > 0) {
+            applyCommon(request, url)
+            if (attempt > 0 && !(isYoutube(url) && Prefs.youtubeCookies.isNotBlank())) {
                 request.addOption(
                     "--extractor-args",
                     "youtube:player_client=" + youtubeClients[attempt - 1]
