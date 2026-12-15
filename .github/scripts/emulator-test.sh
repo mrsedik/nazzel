@@ -10,6 +10,14 @@ adb install -r "$APK"
 adb shell pm list packages | grep nazzel
 adb shell pm grant com.mrsedik.nazzel android.permission.WRITE_EXTERNAL_STORAGE 2>/dev/null || true
 
+echo "--- settings screen"
+adb shell am start -n com.mrsedik.nazzel/.MainActivity --es autotest_screen settings || true
+sleep 8
+adb shell screencap -p /sdcard/settings.png || true
+adb pull /sdcard/settings.png "settings-${API_LEVEL}.png" || true
+adb shell am force-stop com.mrsedik.nazzel || true
+sleep 2
+
 adb logcat -c || true
 adb shell am start -n com.mrsedik.nazzel/.MainActivity --es autotest_url "https://download.samplelib.com/mp4/sample-5s.mp4"
 

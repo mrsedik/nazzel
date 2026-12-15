@@ -65,7 +65,9 @@ class MainActivity : ComponentActivity() {
                             incoming = null
                         }
                     }
-                    AppScaffold(vm)
+                    val startTab =
+                        if (intent?.getStringExtra("autotest_screen") == "settings") 3 else 0
+                    AppScaffold(vm, startTab)
                 }
             }
         }
@@ -103,8 +105,8 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppScaffold(vm: AppViewModel) {
-    var tab by remember { mutableIntStateOf(0) }
+private fun AppScaffold(vm: AppViewModel, initialTab: Int = 0) {
+    var tab by remember { mutableIntStateOf(initialTab) }
     Scaffold(
         bottomBar = {
             NavigationBar {
