@@ -22,6 +22,19 @@ for i in $(seq 1 40); do
   if [ "$PUBLIC" -ge 1 ]; then break; fi
 done
 
+echo "--- youtube check"
+adb shell am force-stop com.mrsedik.nazzel || true
+sleep 2
+adb shell am start -n com.mrsedik.nazzel/.MainActivity --es autotest_url "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+YT=0
+for i in $(seq 1 30); do
+  sleep 5
+  YT=$(adb shell ls /sdcard/Movies/Hammel/ 2>/dev/null | wc -l || true)
+  echo "yt check $i: files=$YT"
+  if [ "$YT" -ge 2 ]; then break; fi
+done
+adb logcat -d | grep -iE "AUTOTEST_ERROR|DOWNLOAD_FAILED|ENGINE_VERSION|ERROR:" | tail -12 || true
+
 adb shell screencap -p /sdcard/home.png || true
 adb pull /sdcard/home.png "home-${API_LEVEL}.png" || true
 echo "--- public folder"
