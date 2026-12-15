@@ -10,7 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class NazzelApp : Application() {
 
@@ -28,7 +30,13 @@ class NazzelApp : Application() {
                     Log.i("Hammel", "ENGINE_VERSION " + YoutubeDL.getInstance().versionName(this@NazzelApp))
                 } catch (_: Exception) {
                 }
-                com.mrsedik.nazzel.core.YtDlp.maybeUpdateEngine(this@NazzelApp)
+                // Never compete with the first download: update only when idle.
+                delay(45_000)
+                if (!com.mrsedik.nazzel.core.DownloadRepo.active()) {
+                    withTimeoutOrNull(180_000) {
+                        com.mrsedik.nazzel.core.YtDlp.maybeUpdateEngine(this@NazzelApp)
+                    }
+                }
             } catch (e: Exception) {
                 engineError.value = e.message ?: "failed to init engine"
                 Log.e("Hammel", "ENGINE_FAIL " + (e.message ?: ""))
