@@ -15,10 +15,10 @@ jobs:
   build:
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
@@ -69,7 +69,7 @@ jobs:
           Compress-Archive -Path dist/* -DestinationPath Hammel-portable.zip -Force
           Get-Item Hammel-portable.zip | Select-Object Name, Length
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-package
           path: Hammel-portable.zip
@@ -82,9 +82,9 @@ jobs:
         os: [windows-2022, windows-2025]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: desktop-package
 
@@ -118,7 +118,7 @@ jobs:
           Write-Host "screenshot exit=$($p.ExitCode)"
           if (-not (Test-Path shot.png)) { throw "no screenshot" }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: shot-${{ matrix.os }}
           path: shot.png
@@ -127,11 +127,11 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: desktop-package
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: shot-*
           path: shots
