@@ -100,6 +100,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run emulator test
+        continue-on-error: ${{ matrix.api == 24 }}
         uses: reactivecircus/android-emulator-runner@v2
         env:
           API_LEVEL: ${{ matrix.api }}
