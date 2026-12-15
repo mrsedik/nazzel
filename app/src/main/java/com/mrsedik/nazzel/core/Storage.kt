@@ -20,15 +20,13 @@ object Storage {
             ) == PackageManager.PERMISSION_GRANTED
         }
 
+    /** Working folder. Finished files are published to MediaStore right after. */
     fun downloadDir(context: Context): File {
-        val dir = if (hasAllFiles(context)) {
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Hammel")
-        } else {
-            File(context.getExternalFilesDir(null), "Hammel")
-        }
+        val dir = File(context.getExternalFilesDir(null), "Hammel")
         if (!dir.exists()) dir.mkdirs()
         return dir
     }
 
-    fun downloadDirLabel(context: Context): String = downloadDir(context).absolutePath
+    fun downloadDirLabel(context: Context): String = "Movies/Hammel (بتظهر في المعرض والملفات)"
+
 }

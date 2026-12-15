@@ -46,15 +46,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         message = null
     }
 
+    private var cachedUrl: String? = null
+    private var cachedInfo: MediaInfo? = null
+
     fun analyze() {
         val url = link.trim()
         if (url.isBlank()) return
+        val cached = cachedInfo
+        if (cached != null && cachedUrl == url) {
+            info = cached
+            analyzing = false
+            return
+        }
         error = null
         info = null
         analyzing = true
         viewModelScope.launch {
             try {
-                info = YtDlp.info(url)
+                val result = YtDlp.info(url)
+                cachedUrl = url
+                cachedInfo = result
+                info = result
             } catch (e: Exception) {
                 error = friendly(e.message)
             } finally {

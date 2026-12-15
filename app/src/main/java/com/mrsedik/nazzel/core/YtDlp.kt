@@ -1,7 +1,11 @@
 package com.mrsedik.nazzel.core
 
 import com.mrsedik.nazzel.NazzelApp
+import android.content.Context
+import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
+import android.content.Context
+import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -12,10 +16,25 @@ import java.io.File
 
 object YtDlp {
 
+    /** yt-dlp breaks when a site changes; refresh it once a day. */
+    suspend fun maybeUpdateEngine(context: Context) = withContext(Dispatchers.IO) {
+        val day = 24L * 60 * 60 * 1000
+        if (System.currentTimeMillis() - Prefs.lastEngineUpdate < day) return@withContext
+        try {
+            YoutubeDL.getInstance().updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
+            Prefs.lastEngineUpdate = System.currentTimeMillis()
+            Log.i("Hammel", "ENGINE_UPDATED")
+        } catch (e: Exception) {
+            Log.w("Hammel", "ENGINE_UPDATE_FAILED " + (e.message ?: ""))
+        }
+    }
+
     fun applyCommon(request: YoutubeDLRequest) {
         request.addOption("--no-playlist")
         request.addOption("--no-warnings")
         request.addOption("--no-mtime")
+        request.addOption("--socket-timeout", "15")
+        request.addOption("--retries", "2")
         request.addOption("--restrict-filenames")
         if (Prefs.instagramEnabled && Prefs.instagramCookies.isNotBlank()) {
             try {
@@ -39,6 +58,7 @@ object YtDlp {
         awaitEngine()
         val request = YoutubeDLRequest(url)
         request.addOption("-J")
+        request.addOption("--no-check-formats")
         applyCommon(request)
         val response = YoutubeDL.getInstance().execute(request)
         val json = JSONObject(response.out)

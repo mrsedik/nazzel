@@ -24,6 +24,7 @@ class NazzelApp : Application() {
                 FFmpeg.getInstance().init(this@NazzelApp)
                 engineReady.value = true
                 Log.i("Hammel", "ENGINE_READY")
+                com.mrsedik.nazzel.core.YtDlp.maybeUpdateEngine(this@NazzelApp)
             } catch (e: Exception) {
                 engineError.value = e.message ?: "failed to init engine"
                 Log.e("Hammel", "ENGINE_FAIL " + (e.message ?: ""))

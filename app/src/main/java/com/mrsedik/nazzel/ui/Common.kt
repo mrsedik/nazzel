@@ -2,6 +2,7 @@ package com.mrsedik.nazzel.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
 
@@ -20,6 +21,16 @@ fun openDownloadedFile(context: Context, path: String) {
         }
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, mime)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    } catch (_: Exception) {
+    }
+}
+
+fun openSavedUri(context: Context, uriString: String, mime: String = "*/*") {
+    try {
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(Uri.parse(uriString), mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     } catch (_: Exception) {

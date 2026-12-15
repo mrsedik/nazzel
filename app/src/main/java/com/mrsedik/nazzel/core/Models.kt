@@ -30,6 +30,8 @@ data class DownloadJob(
     val progress: Float = 0f,
     val status: JobStatus = JobStatus.QUEUED,
     val filePath: String? = null,
+    val savedUri: String? = null,
+    val savedLocation: String? = null,
     val error: String? = null,
     val createdAt: Long = System.currentTimeMillis()
 )

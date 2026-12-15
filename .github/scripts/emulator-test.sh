@@ -9,24 +9,26 @@ adb wait-for-device
 adb install -r "$APK"
 adb shell pm list packages | grep nazzel
 
-echo "--- network check"
-adb shell ping -c 2 8.8.8.8 || true
-adb shell ping -c 2 download.samplelib.com || true
 adb logcat -c || true
 adb shell am start -n com.mrsedik.nazzel/.MainActivity --es autotest_url "https://download.samplelib.com/mp4/sample-5s.mp4"
 
-COUNT=0
+PUBLIC=0
+PRIVATE=0
 for i in $(seq 1 40); do
   sleep 5
-  COUNT=$(adb shell ls /sdcard/Android/data/com.mrsedik.nazzel/files/Hammel/ 2>/dev/null | wc -l || true)
-  echo "check $i: files=$COUNT"
-  if [ "$COUNT" -ge 1 ]; then break; fi
+  PUBLIC=$(adb shell ls /sdcard/Movies/Hammel/ 2>/dev/null | wc -l || true)
+  PRIVATE=$(adb shell ls /sdcard/Android/data/com.mrsedik.nazzel/files/Hammel/ 2>/dev/null | wc -l || true)
+  echo "check $i: public=$PUBLIC private=$PRIVATE"
+  if [ "$PUBLIC" -ge 1 ]; then break; fi
 done
 
 adb shell screencap -p /sdcard/home.png || true
 adb pull /sdcard/home.png "home-${API_LEVEL}.png" || true
-adb shell ls -l /sdcard/Android/data/com.mrsedik.nazzel/files/Hammel/ || echo NO_FILES_DIR
-adb logcat -d | grep -iE "Hammel|nazzel|youtubedl|yt-dlp|Exception" | tail -80 || true
+echo "--- public folder"
+adb shell ls -l /sdcard/Movies/Hammel/ || echo NO_PUBLIC_DIR
+echo "--- mediastore"
+adb shell content query --uri content://media/external/video/media --projection _display_name:relative_path 2>/dev/null | tail -5 || true
+adb logcat -d | grep -iE "Hammel|nazzel|youtubedl|Exception|Fatal" | tail -60 || true
 
-echo "downloaded files: $COUNT"
-[ "$COUNT" -ge 1 ]
+echo "public files: $PUBLIC (private: $PRIVATE)"
+[ "$PUBLIC" -ge 1 ]

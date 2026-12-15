@@ -22,6 +22,10 @@ object Prefs {
         get() = sp.getBoolean("instagram_enabled", false)
         set(value) = sp.edit().putBoolean("instagram_enabled", value).apply()
 
+    var lastEngineUpdate: Long
+        get() = sp.getLong("engine_update", 0L)
+        set(value) = sp.edit().putLong("engine_update", value).apply()
+
     var instagramCookies: String
         get() = sp.getString("instagram_cookies", "") ?: ""
         set(value) = sp.edit().putString("instagram_cookies", value).apply()

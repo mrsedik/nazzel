@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.net.Uri
 import android.os.Build
 import android.content.Context
 import android.content.Intent
@@ -34,7 +35,8 @@ class DownloadService : Service() {
         val url: String,
         val title: String,
         val selector: String,
-        val audioOnly: Boolean
+        val audioOnly: Boolean,
+        val kind: String
     )
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -63,8 +65,9 @@ class DownloadService : Service() {
         val selector = intent.getStringExtra(EXTRA_SELECTOR) ?: "bestvideo+bestaudio/best"
         val audioOnly = intent.getBooleanExtra(EXTRA_AUDIO, false)
         val label = intent.getStringExtra(EXTRA_LABEL) ?: ""
+        val kindName = intent.getStringExtra(EXTRA_KIND) ?: FormatKind.VIDEO.name
 
-        params[id] = Params(url, title, selector, audioOnly)
+        params[id] = Params(url, title, selector, audioOnly, kindName)
         DownloadRepo.add(
             DownloadJob(id = id, title = title, url = url, formatLabel = label)
         )
@@ -100,9 +103,19 @@ class DownloadService : Service() {
                 ?.filter { it.isFile }
                 ?.maxByOrNull { it.lastModified() }
             Log.i("Hammel", "DOWNLOAD_DONE " + (newest?.absolutePath ?: "none"))
+            val kind = try { FormatKind.valueOf(p.kind) } catch (_: Exception) { FormatKind.VIDEO }
+            val saved = if (newest != null) MediaSaver.publish(this, newest, kind) else null
+            Log.i("Hammel", "SAVED_TO " + (saved?.location ?: "none") + " " + (saved?.uri?.toString() ?: ""))
             DownloadRepo.update(id) {
-                it.copy(status = JobStatus.DONE, progress = 1f, filePath = newest?.absolutePath)
+                it.copy(
+                    status = JobStatus.DONE,
+                    progress = 1f,
+                    filePath = newest?.absolutePath,
+                    savedUri = saved?.uri?.toString(),
+                    savedLocation = saved?.location
+                )
             }
+            notifyFinished(p.title, saved)
         } catch (e: Exception) {
             Log.e("Hammel", "DOWNLOAD_FAILED " + (e.message ?: ""))
             val canceled = DownloadRepo.jobs.value.firstOrNull { it.id == id }?.status == JobStatus.CANCELED
@@ -146,6 +159,28 @@ class DownloadService : Service() {
             .build()
     }
 
+    private fun notifyFinished(title: String, saved: MediaSaver.Saved?) {
+        val nm = getSystemService(NotificationManager::class.java)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle("خلص التحميل: " + title)
+            .setContentText(if (saved != null) "اتحفظ في " + saved.location else "الملف جاهز")
+            .setAutoCancel(true)
+            .setOngoing(false)
+        if (saved != null) {
+            val open = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(saved.uri, MediaSaver.mimeFor(java.io.File(saved.uri.lastPathSegment ?: "")))
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val pi = PendingIntent.getActivity(
+                this, saved.uri.hashCode(), open,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            builder.addAction(0, "افتح الملف", pi)
+        }
+        nm.notify(NOTIF_ID + 1, builder.build())
+    }
+
     private fun updateNotification(title: String, progress: Int) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(NotificationManager::class.java)
@@ -161,6 +196,7 @@ class DownloadService : Service() {
         private const val EXTRA_SELECTOR = "selector"
         private const val EXTRA_LABEL = "label"
         private const val EXTRA_AUDIO = "audio"
+        private const val EXTRA_KIND = "kind"
 
         fun enqueue(context: Context, url: String, title: String, format: MediaFormat) {
             val intent = Intent(context, DownloadService::class.java).apply {
@@ -170,6 +206,7 @@ class DownloadService : Service() {
                 putExtra(EXTRA_SELECTOR, format.selector)
                 putExtra(EXTRA_LABEL, format.label)
                 putExtra(EXTRA_AUDIO, format.kind == FormatKind.AUDIO)
+                putExtra(EXTRA_KIND, format.kind.name)
             }
             ContextCompat.startForegroundService(context, intent)
         }

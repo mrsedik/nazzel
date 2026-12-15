@@ -107,7 +107,10 @@ private fun JobCard(job: DownloadJob) {
                     }
 
                     JobStatus.DONE -> IconButton(
-                        onClick = { job.filePath?.let { openDownloadedFile(context, it) } }
+                        onClick = {
+                            val uri = job.savedUri
+                            if (uri != null) openSavedUri(context, uri) else job.filePath?.let { openDownloadedFile(context, it) }
+                        }
                     ) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = "فتح")
                     }
@@ -127,9 +130,9 @@ private fun JobCard(job: DownloadJob) {
                 )
             }
 
-            job.filePath?.let { path ->
+            (job.savedLocation ?: job.filePath)?.let { path ->
                 Text(
-                    text = path,
+                    text = if (job.savedLocation != null) "اتحفظ في: " + job.savedLocation else path,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
