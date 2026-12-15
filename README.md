@@ -47,6 +47,14 @@
 
 محتاج JDK 17 و Android SDK 34.
 
+## نسخة ويندوز
+
+في `desktop/` تطبيق ويندوز (C# WinForms) بنفس المحرك. بيتبني على GitHub Actions وينزل كـZIP فيه `Hammel.exe` ومجلد `bin` فيه yt-dlp و ffmpeg.
+
+## التوقيع
+
+مفتاح توقيع الأندرويد مش في الريبو. البيلد بياخده من GitHub Secrets (`ANDROID_KEYSTORE_BASE64` و `ANDROID_KEYSTORE_PASSWORD`)، وفيه خطوة في الـCI بتفشل لو أي ملف مفتاح أو باسورد اترفع بالغلط.
+
 ## الترخيص
 
 GPL-3.0، لأن التطبيق بيستخدم مكتبات مفتوحة المصدر بترخيص GPL.
